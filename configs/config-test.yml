@@ -1,0 +1,46 @@
+version: 0.1
+log:
+  level: info
+  fields:
+    service: registry-test
+    environment: test
+    buildinfo: enabled
+storage:
+  delete:
+    enabled: true
+  cache:
+    blobdescriptor: inmemory
+  filesystem:
+    rootdirectory: /var/lib/registry
+  maintenance:
+    uploadpurging:
+      enabled: true
+      age: 168h  # 1 week
+      interval: 24h
+      dryrun: false
+  tag:
+    concurrencylimit: 8
+http:
+  addr: 0.0.0.0:5000
+  debug:
+    addr: :5001
+    prometheus:
+      enabled: true
+      path: /metrics
+  headers:
+    X-Content-Type-Options: [nosniff]
+    X-Frame-Options: [DENY]
+    X-Registry-Version: ["test-build"]
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
+# Test-specific configurations
+testing:
+  enabled: true
+  buildinfo:
+    display: true
+  cleanup:
+    autorun: true
+    schedule: "0 2 * * *"  # Daily at 2 AM

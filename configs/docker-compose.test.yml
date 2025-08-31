@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  registry:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+      args:
+        BUILD_USER: ${USER:-test-user}
+        BUILD_HOST: ${HOSTNAME:-test-host}
+        DOCKER_TAG: test-registry:latest
+    container_name: registry-test
+    ports:
+      - "5000:5000"
+      - "5001:5001"  # Debug/Prometheus port
+    volumes:
+      - registry-data:/var/lib/registry
+      - ./config-test.yml:/etc/distribution/config.yml:ro
+    environment:
+      - BUILD_TIME=${BUILD_TIME}
+      - BUILD_USER=${BUILD_USER:-test-user}
+      - BUILD_HOST=${HOSTNAME:-test-host}
+      - DOCKER_IMAGE=test-registry:latest
+      - REGISTRY_STORAGE_DELETE_ENABLED=true
+      - REGISTRY_HTTP_DEBUG_ADDR=:5001
+      - REGISTRY_HTTP_DEBUG_PROMETHEUS_ENABLED=true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5000/v2/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "traefik.enable=false"
+      - "project=distribution-test"
+      - "build.time=${BUILD_TIME}"
+      - "build.user=${BUILD_USER:-test-user}"
+
+  # Test client for pushing test images
+  test-client:
+    image: alpine:latest
+    container_name: registry-test-client
+    depends_on:
+      - registry
+    volumes:
+      - ./test-scripts:/scripts:ro
+    command: ["/bin/sh", "/scripts/test-push.sh"]
+    environment:
+      - REGISTRY_URL=http://registry:5000
+    profiles:
+      - test
+
+
+volumes:
+  registry-data:
+    driver: local
+    labels:
+      - "project=distribution-test"
+
+networks:
+  default:
+    name: registry-test-network
+    labels:
+      - "project=distribution-test"

@@ -43,3 +43,43 @@ tests/miniodata
 **/.hugo_build.lock
 docs/resources
 docs/public
+
+# Project specific temp files
+registry-*
+!registry/
+test-report-*.txt
+nul
+*.log
+
+# Development and testing files
+take_screenshots.py
+registry-demo.html
+config-local.yml
+registry-data/
+
+# Python cache and temp files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# IDE and editor files
+.vscode/
+.claude/
+*.swp
+*.swo
+*~
+
+# Selenium and browser automation
+*.png.tmp
+selenium-debug.log
+geckodriver.log
+
+# Keep screenshots directory
+!screenshots/
+!screenshots/*.png
+
+# Docker and container data
+docker-compose.override.yml
+.env.local

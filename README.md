@@ -52,6 +52,40 @@ system that allow users to:
 * Implement their own home made solution through good specs, and solid
   extensions mechanism.
 
+## Screenshots
+
+The Distribution project includes a built-in web management UI for easier registry administration:
+
+### Registry Management Interface
+
+<p align="center">
+<img src="./screenshots/registry-ui-overview.png" alt="Registry Management UI - Overview" width="800"/>
+</p>
+
+*Registry Overview Dashboard - Shows registry statistics, system information, and recent activity*
+
+### Repository Management
+
+<p align="center">
+<img src="./screenshots/registry-ui-repositories.png" alt="Registry Management UI - Repositories" width="800"/>
+</p>
+
+*Repository Management - Browse all repositories with search and sorting capabilities*
+
+### Cleanup Tools
+
+<p align="center">
+<img src="./screenshots/registry-ui-cleanup.png" alt="Registry Management UI - Cleanup" width="800"/>
+</p>
+
+*Cleanup Tools - Garbage collection and storage management features*
+
+### Accessing the Management UI
+
+- **URL**: `http://localhost:5000/ui` (adjust hostname/port as needed)
+- **Note**: UI is automatically disabled in read-only mode and proxy cache configurations
+- **Features**: Repository browsing, tag management, cleanup tools, and storage statistics
+
 ## Contribution
 
 Please see [CONTRIBUTING.md](CONTRIBUTING.md) for details on how to contribute

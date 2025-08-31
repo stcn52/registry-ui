@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distribution Registry Management</title>
+    <link rel="stylesheet" href="/ui/static/style.css">
+    <script src="/ui/static/i18n.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1 data-i18n="page.title">🐳 Distribution Registry Management</h1>
+                <div class="status-indicator">
+                    <div id="registry-status" class="status-badge">
+                        <span class="status-dot"></span>
+                        <span id="status-text" data-i18n="status.checking">Checking...</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <nav class="nav">
+            <div class="nav-container">
+                <div class="nav-items">
+                    <div class="nav-item active" data-tab="overview" data-i18n="nav.overview">Overview</div>
+                    <div class="nav-item" data-tab="repositories" data-i18n="nav.repositories">Repositories</div>
+                    <div class="nav-item" data-tab="tags" data-i18n="nav.tags">Tags</div>
+                    <div class="nav-item" data-tab="cleanup" data-i18n="nav.cleanup">Cleanup</div>
+                </div>
+                
+                <div class="nav-language">
+                    <span class="language-icon">🌐</span>
+                    <select id="language-selector" onchange="switchLanguage(this.value)">
+                        <option value="en-US">English</option>
+                        <option value="zh-CN">中文</option>
+                    </select>
+                </div>
+            </div>
+        </nav>
+
+        <main class="content">
+            <!-- Overview Tab -->
+            <div id="overview-tab" class="tab-content active">
+                <!-- Registry Statistics -->
+                <div class="registry-stats">
+                    <h3 data-i18n="overview.registryStats">Registry Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label" data-i18n="stats.repositories">Repositories:</span>
+                            <span class="stat-value" id="repo-count">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label" data-i18n="stats.totalTags">Total Tags:</span>
+                            <span class="stat-value" id="tag-count">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label" data-i18n="stats.storageUsed">Storage Used:</span>
+                            <span class="stat-value" id="storage-size">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label" data-i18n="stats.lastPush">Last Push:</span>
+                            <span class="stat-value" id="last-push">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Information -->
+                <div class="system-info">
+                    <h3 data-i18n="overview.systemInfo">System Information</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="system.version">Version:</span>
+                            <span class="info-value" id="system-version">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="system.goVersion">Go Version:</span>
+                            <span class="info-value" id="go-version">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="system.platform">Platform:</span>
+                            <span class="info-value" id="system-platform">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="system.uptime">Uptime:</span>
+                            <span class="info-value" id="system-uptime">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Build Information Section -->
+                <div id="build-info-section" class="system-info" style="display: none;">
+                    <h3 data-i18n="overview.buildInfo">🏗️ Build Information</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="build.time">Build Time:</span>
+                            <span class="info-value" id="build-time">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="build.user">Built By:</span>
+                            <span class="info-value" id="build-user">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="build.host">Build Host:</span>
+                            <span class="info-value" id="build-host">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="build.revision">Revision:</span>
+                            <span class="info-value" id="build-revision">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label" data-i18n="build.environment">Environment:</span>
+                            <span class="info-value env-badge" id="build-environment">-</span>
+                        </div>
+                        <div class="info-item" id="docker-info" style="display: none;">
+                            <span class="info-label" data-i18n="build.dockerImage">Docker Image:</span>
+                            <span class="info-value" id="docker-image">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-activity">
+                    <h3 data-i18n="overview.recentActivity">Recent Activity</h3>
+                    <div id="activity-list" class="activity-list">
+                        <div class="loading" data-i18n="overview.loadingActivity">Loading recent activity...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Repositories Tab -->
+            <div id="repositories-tab" class="tab-content">
+                <div class="section-header">
+                    <h2 data-i18n="repositories.title">Repositories</h2>
+                    <div class="advanced-controls">
+                        <div class="search-box">
+                            <input type="text" id="repo-search" data-i18n="repositories.search" placeholder="Search repositories...">
+                            <button onclick="searchRepositories()">🔍</button>
+                        </div>
+                        <div class="sort-controls">
+                            <select id="sort-by">
+                                <option value="name" data-i18n="repositories.sortByName">Sort by Name</option>
+                                <option value="size" data-i18n="repositories.sortBySize">Sort by Size</option>
+                                <option value="tags" data-i18n="repositories.sortByTags">Sort by Tags</option>
+                                <option value="created" data-i18n="repositories.sortByDate">Sort by Date</option>
+                            </select>
+                            <button id="sort-order" onclick="toggleSortOrder()" class="btn btn-sm" title="Toggle sort order">⬆️</button>
+                        </div>
+                        <div class="view-controls">
+                            <button onclick="toggleView('grid')" class="btn btn-sm view-btn" id="grid-view">⊞</button>
+                            <button onclick="toggleView('list')" class="btn btn-sm view-btn" id="list-view">☰</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Repository Stats Bar -->
+                <div class="repo-stats-bar">
+                    <div class="stat-item">
+                        <span class="stat-label" data-i18n="repositories.total">Total:</span>
+                        <span class="stat-value" id="total-repos">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label" data-i18n="repositories.totalSize">Total Size:</span>
+                        <span class="stat-value" id="total-size">0 Bytes</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label" data-i18n="repositories.showing">Showing:</span>
+                        <span class="stat-value" id="showing-count">0</span>
+                    </div>
+                </div>
+
+                <div id="repositories-list" class="repositories-list">
+                    <div class="loading" data-i18n="repositories.loading">Loading repositories...</div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination" id="repo-pagination" style="display: none;">
+                    <button onclick="changePage(-1)" class="btn btn-sm">← <span data-i18n="common.previous">Previous</span></button>
+                    <span id="page-info">Page 1 of 1</span>
+                    <button onclick="changePage(1)" class="btn btn-sm"><span data-i18n="common.next">Next</span> →</button>
+                </div>
+            </div>
+
+            <!-- Tags Tab -->
+            <div id="tags-tab" class="tab-content">
+                <div class="section-header">
+                    <h2 data-i18n="tags.title">Tags</h2>
+                    <select id="repo-selector" onchange="loadTags()">
+                        <option value="" data-i18n="tags.selectRepoPlaceholder">Select a repository...</option>
+                    </select>
+                </div>
+                <div id="tags-list" class="tags-list">
+                    <div class="placeholder" data-i18n="tags.selectRepo">Select a repository to view tags</div>
+                </div>
+            </div>
+
+            <!-- Cleanup Tab -->
+            <div id="cleanup-tab" class="tab-content">
+                <div class="section-header">
+                    <h2 data-i18n="cleanup.title">Cleanup Tools</h2>
+                    <p data-i18n="cleanup.subtitle">Remove unused images and free up storage space</p>
+                </div>
+
+                <!-- Cleanup Statistics -->
+                <div class="cleanup-stats">
+                    <h3 data-i18n="cleanup.stats.title">📊 Storage Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label" data-i18n="cleanup.stats.totalSize">Total Storage:</span>
+                            <span class="stat-value" id="total-storage-size">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label" data-i18n="cleanup.stats.untaggedSize">Untagged Size:</span>
+                            <span class="stat-value" id="untagged-size">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label" data-i18n="cleanup.stats.unusedLayers">Unused Layers:</span>
+                            <span class="stat-value" id="unused-layers">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label" data-i18n="cleanup.stats.lastCleanup">Last Cleanup:</span>
+                            <span class="stat-value" id="last-cleanup">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cleanup-options">
+                    <!-- Garbage Collection -->
+                    <div class="cleanup-card">
+                        <h3 data-i18n="cleanup.gc.title">♻️ Garbage Collection</h3>
+                        <p data-i18n="cleanup.gc.description">Comprehensive cleanup using mark-and-sweep algorithm</p>
+                        <div class="cleanup-options-group">
+                            <label class="checkbox-option">
+                                <input type="checkbox" id="gc-remove-untagged" checked>
+                                <span data-i18n="cleanup.gc.removeUntagged">Remove untagged manifests</span>
+                            </label>
+                            <label class="checkbox-option">
+                                <input type="checkbox" id="gc-dry-run">
+                                <span data-i18n="cleanup.gc.dryRun">Dry run (preview only)</span>
+                            </label>
+                        </div>
+                        <button onclick="runGarbageCollection()" class="btn btn-danger" data-i18n="cleanup.gc.button">Run Garbage Collection</button>
+                    </div>
+
+                    <!-- Delete Untagged Manifests -->
+                    <div class="cleanup-card">
+                        <h3 data-i18n="cleanup.untagged.title">🗑️ Delete Untagged Manifests</h3>
+                        <p data-i18n="cleanup.untagged.description">Remove manifests that are not referenced by any tags</p>
+                        <button onclick="cleanupUntagged()" class="btn btn-warning" data-i18n="cleanup.untagged.button">Start Cleanup</button>
+                    </div>
+
+                    <!-- Delete Old Images -->
+                    <div class="cleanup-card">
+                        <h3 data-i18n="cleanup.old.title">📅 Delete Old Images</h3>
+                        <p data-i18n="cleanup.old.description">Remove images older than specified days</p>
+                        <div class="input-group">
+                            <input type="number" id="cleanup-days" value="30" min="1">
+                            <span data-i18n="cleanup.old.days">days</span>
+                        </div>
+                        <button onclick="cleanupOldImages()" class="btn btn-warning" data-i18n="cleanup.old.button">Start Cleanup</button>
+                    </div>
+
+                    <!-- Delete Specific Repository -->
+                    <div class="cleanup-card">
+                        <h3 data-i18n="cleanup.repo.title">📦 Delete Repository</h3>
+                        <p data-i18n="cleanup.repo.description">Completely remove a specific repository and all its data</p>
+                        <div class="input-group">
+                            <select id="repo-to-delete" class="repo-selector">
+                                <option value="" data-i18n="cleanup.repo.selectRepo">Select repository...</option>
+                            </select>
+                        </div>
+                        <button onclick="deleteRepositoryFromCleanup()" class="btn btn-danger" data-i18n="cleanup.repo.button">Delete Repository</button>
+                    </div>
+
+                    <!-- Cleanup Logs -->
+                    <div class="cleanup-card">
+                        <h3 data-i18n="cleanup.logs.title">📝 Cleanup History</h3>
+                        <p data-i18n="cleanup.logs.description">View recent cleanup operations and their results</p>
+                        <button onclick="showCleanupLogs()" class="btn btn-info" data-i18n="cleanup.logs.button">View History</button>
+                    </div>
+                </div>
+
+                <!-- Cleanup Progress -->
+                <div id="cleanup-progress" class="cleanup-progress" style="display: none;">
+                    <h3 data-i18n="cleanup.progress.title">Cleanup in Progress</h3>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="progress-info">
+                        <span id="progress-text">Starting cleanup...</span>
+                        <span id="progress-percentage">0%</span>
+                    </div>
+                </div>
+
+                <!-- Cleanup Results -->
+                <div id="cleanup-results" class="cleanup-results" style="display: none;">
+                    <h3 data-i18n="cleanup.results.title">Cleanup Results</h3>
+                    <div id="results-content"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Cleanup History Modal -->
+    <div id="cleanup-history-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content history-modal">
+            <div class="modal-header">
+                <h3 data-i18n="cleanup.logs.title">📝 Cleanup History</h3>
+                <button class="modal-close" onclick="closeCleanupHistoryModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="history-content" class="history-content">
+                    <div class="loading" data-i18n="cleanup.logs.loading">Loading cleanup history...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/ui/static/app.js?v=20250831-1633"></script>
+</body>
+</html>

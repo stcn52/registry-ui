@@ -38,6 +38,7 @@ import (
 	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
 	"github.com/distribution/distribution/v3/registry/storage/driver/factory"
 	storagemiddleware "github.com/distribution/distribution/v3/registry/storage/driver/middleware"
+	"github.com/distribution/distribution/v3/registry/ui"
 	"github.com/distribution/distribution/v3/version"
 	"github.com/distribution/reference"
 	events "github.com/docker/go-events"
@@ -360,6 +361,9 @@ func NewApp(ctx context.Context, config *configuration.Configuration) *App {
 	if !ok {
 		dcontext.GetLogger(app).Warnf("Registry does not implement RepositoryRemover. Will not be able to delete repos and tags")
 	}
+
+	// Register management UI routes
+	app.configureUI()
 
 	return app
 }
@@ -1128,4 +1132,27 @@ func startUploadPurger(ctx context.Context, storageDriver storagedriver.StorageD
 			time.Sleep(intervalDuration)
 		}
 	}()
+}
+
+// configureUI registers the management UI routes with the application router
+func (app *App) configureUI() {
+	// Only enable UI if not in read-only mode and not a proxy cache
+	if app.readOnly {
+		dcontext.GetLogger(app).Info("Management UI disabled in read-only mode")
+		return
+	}
+
+	if app.isCache {
+		dcontext.GetLogger(app).Info("Management UI disabled for proxy cache")
+		return
+	}
+
+	// Register UI routes and get components
+	uiComponents := ui.RegisterUIRoutes(app.router, app.registry, app.driver)
+	
+	// Add activity tracking middleware to all routes
+	// Since app.router is already the v2 router, we apply middleware directly
+	app.router.Use(uiComponents.ActivityMiddleware.Middleware)
+	
+	dcontext.GetLogger(app).Info("Management UI enabled at /ui with activity tracking")
 }
